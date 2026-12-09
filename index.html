@@ -142,7 +142,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const canSR=Boolean(SR)&&!(isIOS&&(/GSA\//.test(ua)||/CriOS\//.test(ua)));
 
 const $=id=>document.getElementById(id);
-let rec=null,isRec=false,finTxt="",intTxt="",t0=null,tInt=null,lastAct=0;
+let rec=null,isRec=false,finTxt="",intTxt="",t0=null,tInt=null,reTimer=null,lastAct=0;
 let stream=null,mr=null,chunks=[],actx=null,ana=null,raf=null,vMs=0,lastF=0,pauses=0,wasSp=false,silT=0;
 let stats=JSON.parse(localStorage.getItem(S_KEY)||"{}");
 let gKey=localStorage.getItem(K_KEY)||"";
@@ -151,7 +151,7 @@ if(gKey){$("keyIn").value=gKey;$("keyMsg").textContent="✓ AI文字起こしキ
 function updEnv(){
   if(gKey){$("envBanner").className="banner";$("envBanner").innerHTML="<strong>AI音声解析モード：</strong> Googleアプリ・Safari両方で文字起こし＆弱点学習が動きます。";}
   else if(canSR){$("envBanner").className="banner";$("envBanner").innerHTML="<strong>リアルタイム認識モード：</strong> 話しながら即座に文字起こし・滑舌採点を行います。";}
-  else{$("envBanner").className="banner warn";$("envBanner").innerHTML="<strong>Googleアプリ検出：</strong> 録音再生＆テンポ解析モードで動作します（AI文字起こしを使う場合は最下部の設定を行ってください）。";$("m1T").textContent="発声安定度";$("m1U").textContent="点";$("m3T").textContent="間(ポーズ)";}
+  else{$("envBanner").className="banner warn";$("envBanner").innerHTML="<strong>Googleアプリ検出：</strong> 録音再生＆テンポ解析モードで動作します（文字起こしを使う場合は最下部の設定を行ってください）。";$("m1T").textContent="発声安定度";$("m1U").textContent="点";$("m3T").textContent="間(ポーズ)";}
 }
 $("saveKey").onclick=()=>{
   gKey=$("keyIn").value.trim();
@@ -260,21 +260,34 @@ function stopAudio(){
   });
 }
 
-function setupSR(){
-  if(!rec){
-    rec=new SR();rec.lang="ja-JP";rec.continuous=!isIOS;rec.interimResults=true;
-    rec.onstart=()=>{lastAct=Date.now();$("resumeBtn").style.display="none";};
-    rec.onresult=e=>{
-      lastAct=Date.now();$("resumeBtn").style.display="none";let sf="",si="";
-      for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?sf+=t:si+=t;}
-      if(sf)finTxt+=sf;intTxt=si;updLive();
-    };
-    rec.onerror=e=>{if(e.error!=="no-speech"&&e.error!=="aborted"&&isRec)$("resumeBtn").style.display="block";};
-    rec.onend=()=>{if(intTxt){finTxt+=intTxt;intTxt="";updLive();}if(isRec){try{rec.start();}catch(_){$("resumeBtn").style.display="block";}}};
-  }
-  try{rec.start();}catch(_){}
+// 毎回新規インスタンスを生成してiOS空振りを防止
+function startFreshSR(){
+  if(!isRec)return;
+  if(rec){try{rec.onend=null;rec.abort();}catch(_){}}
+  rec=new SR();
+  rec.lang="ja-JP";
+  rec.continuous=!isIOS;
+  rec.interimResults=true;
+  rec.onstart=()=>{lastAct=Date.now();$("resumeBtn").style.display="none";$("badge").textContent="認識稼働中";};
+  rec.onresult=e=>{
+    lastAct=Date.now();$("resumeBtn").style.display="none";let sf="",si="";
+    for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?sf+=t:si+=t;}
+    if(sf)finTxt+=sf;intTxt=si;updLive();
+  };
+  rec.onerror=e=>{
+    if(e.error==="no-speech"||e.error==="aborted")return;
+    if(isRec)$("resumeBtn").style.display="block";
+  };
+  rec.onend=()=>{
+    if(intTxt){finTxt+=intTxt;intTxt="";updLive();}
+    if(isRec){
+      clearTimeout(reTimer);
+      reTimer=setTimeout(startFreshSR,isIOS?150:50);
+    }
+  };
+  try{rec.start();}catch(_){$("resumeBtn").style.display="block";}
 }
-$("resumeBtn").onclick=()=>{$("resumeBtn").style.display="none";lastAct=Date.now();try{rec.start();}catch(_){}};
+$("resumeBtn").onclick=()=>{$("resumeBtn").style.display="none";lastAct=Date.now();startFreshSR();};
 
 function updLive(){
   const full=finTxt+intTxt,len=norm(full).length;$("cCount").textContent=len+"文字";
@@ -289,18 +302,21 @@ const setUI=r=>{$("startBtn").disabled=r;$("stopBtn").disabled=!r;$("badge").tex
 
 $("startBtn").onclick=async()=>{
   $("errBox").style.display="none";$("resumeBtn").style.display="none";$("playBox").style.display="none";
-  isRec=true;t0=Date.now();lastAct=Date.now();finTxt="";intTxt="";$("tBox").textContent="聞き取り中...";setUI(true);
+  isRec=true;t0=Date.now();lastAct=Date.now();finTxt="";intTxt="";$("tBox").textContent="聞き取り中... 声に出して読んでください";setUI(true);
   if(gKey||!canSR){
     try{await startAudio();}catch(_){isRec=false;setUI(false);$("errBox").textContent="マイク許可が必要です";$("errBox").style.display="block";return;}
     tInt=setInterval(()=>{const s=(Date.now()-t0)/1000;$("spdSub").innerHTML=`<span class="tag">経過: ${s.toFixed(1)}秒</span>`;if(!gKey)$("filVal").textContent=pauses;},250);
   }else{
-    setupSR();
-    tInt=setInterval(()=>{updLive();if(isRec&&Date.now()-lastAct>5000)$("resumeBtn").style.display="block";},300);
+    startFreshSR();
+    tInt=setInterval(()=>{
+      updLive();
+      if(isRec&&Date.now()-lastAct>4000)$("resumeBtn").style.display="block";
+    },300);
   }
 };
 
 $("stopBtn").onclick=async()=>{
-  isRec=false;clearInterval(tInt);$("resumeBtn").style.display="none";
+  isRec=false;clearInterval(tInt);clearTimeout(reTimer);$("resumeBtn").style.display="none";
   const sec=t0?Math.max((Date.now()-t0)/1000,.5):1;
   if(gKey||!canSR){
     const cap=await stopAudio();setUI(false);
@@ -325,15 +341,15 @@ $("stopBtn").onclick=async()=>{
       $("fbBox").innerHTML=`<div class="fb-item"><strong>計測完了（${sec.toFixed(1)}秒 / 約${cpm}文字/分 / 間${pauses}回）</strong><div class="fb-fix">・上の「🎧 録音した自分の声を聴き直す」を再生し、サ行・ラ行や語尾が明瞭か確認してください。自動文字起こし＆弱点学習を使う場合は最下部のAI設定を行ってください。</div></div>`;
     }
   }else{
-    if(rec)try{rec.stop();}catch(_){}
+    if(rec)try{rec.onend=null;rec.stop();}catch(_){}
     if(intTxt){finTxt+=intTxt;intTxt="";}
     setUI(false);$("badge").textContent="診断完了";commitText(finTxt,sec);
   }
 };
 
 $("resetBtn").onclick=async()=>{
-  isRec=false;clearInterval(tInt);$("resumeBtn").style.display="none";$("playBox").style.display="none";
-  if(rec)try{rec.stop();}catch(_){}
+  isRec=false;clearInterval(tInt);clearTimeout(reTimer);$("resumeBtn").style.display="none";$("playBox").style.display="none";
+  if(rec)try{rec.onend=null;rec.abort();}catch(_){}
   await stopAudio();finTxt="";intTxt="";t0=null;setUI(false);$("errBox").style.display="none";
   $("accVal").textContent="--";$("accSub").textContent="計測開始後に算出";$("spdVal").textContent="0";$("spdSub").innerHTML='<span class="tag">経過: 0.0秒</span>';$("filVal").textContent="0";$("cCount").textContent="0文字";$("tBox").textContent="「計測開始」を押して話してください...";
 };
