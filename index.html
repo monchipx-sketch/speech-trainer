@@ -108,7 +108,7 @@ audio{width:100%;height:36px;margin-top:4px}
     </details>
   </div>
 </div>
-  <script>
+<script>
 (()=>{
 const S_KEY="sp_weak_v3",K_KEY="sp_gkey_v3";
 const PRESETS=[
@@ -229,14 +229,14 @@ function commitText(txt,sec){
   if(cpm>0)$("spdSub").innerHTML=(cpm>380?'<span class="tag bd">早口</span>':cpm<240?'<span class="tag wn">ゆっくり</span>':'<span class="tag ok">適正</span>')+` (${sec.toFixed(1)}秒)`;
   const fils=txt.match(FIL_RE)||[];$("filVal").textContent=fils.length;
   $("filSub").innerHTML=fils.length?`<span class="tag bd">${fils.length}回検出</span>`:'<span class="tag ok">なし</span>';
-  $("tBox").innerHTML=esc(txt)||"認識されませんでした。マイクに近づいて再試行してください。";
+  $("tBox").innerHTML=esc(txt)||"音声が聞き取れませんでした。上の再生プレイヤーで声が入っているか確認してください。";
   if(len>=5){miss.forEach(c=>{const k=catOf(c);if(k)stats[k]=(stats[k]||0)+1;});localStorage.setItem(S_KEY,JSON.stringify(stats));renderWeak();showFB(acc,cpm,fils,miss,sec);}
 }
 
 async function startAudio(){
   stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];
-  const mt=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"audio/mp4";
-  mr=new MediaRecorder(stream,{mimeType:mt});
+  const opt=MediaRecorder.isTypeSupported("audio/mp4")?{mimeType:"audio/mp4"}:(MediaRecorder.isTypeSupported("audio/webm")?{mimeType:"audio/webm"}:{});
+  mr=new MediaRecorder(stream,opt);
   mr.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};mr.start(250);
   actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")await actx.resume();
   const src=actx.createMediaStreamSource(stream);ana=actx.createAnalyser();ana.fftSize=256;src.connect(ana);
@@ -253,38 +253,27 @@ function stopAudio(){
   return new Promise(res=>{
     if(raf)cancelAnimationFrame(raf);$("meter").style.display="none";$("meterFill").style.width="0%";
     if(mr&&mr.state!=="inactive"){
-      const mt=mr.mimeType||"audio/mp4";
-      mr.onstop=()=>{const b=new Blob(chunks,{type:mt});$("player").src=URL.createObjectURL(b);$("playBox").style.display="block";if(stream)stream.getTracks().forEach(t=>t.stop());if(actx&&actx.state!=="closed")actx.close();res({b,mt});};
+      const rawMt=mr.mimeType||"audio/mp4";
+      // セミコロン以降のcodecs指定を除去してGemini API互換形式にする
+      const cleanMt=rawMt.split(";")[0].trim()||"audio/mp4";
+      mr.onstop=()=>{const b=new Blob(chunks,{type:cleanMt});$("player").src=URL.createObjectURL(b);$("playBox").style.display="block";if(stream)stream.getTracks().forEach(t=>t.stop());if(actx&&actx.state!=="closed")actx.close();res({b,mt:cleanMt});};
       mr.stop();
     }else{if(stream)stream.getTracks().forEach(t=>t.stop());if(actx&&actx.state!=="closed")actx.close();res(null);}
   });
 }
 
-// 毎回新規インスタンスを生成してiOS空振りを防止
 function startFreshSR(){
   if(!isRec)return;
   if(rec){try{rec.onend=null;rec.abort();}catch(_){}}
-  rec=new SR();
-  rec.lang="ja-JP";
-  rec.continuous=!isIOS;
-  rec.interimResults=true;
+  rec=new SR();rec.lang="ja-JP";rec.continuous=!isIOS;rec.interimResults=true;
   rec.onstart=()=>{lastAct=Date.now();$("resumeBtn").style.display="none";$("badge").textContent="認識稼働中";};
   rec.onresult=e=>{
     lastAct=Date.now();$("resumeBtn").style.display="none";let sf="",si="";
     for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?sf+=t:si+=t;}
     if(sf)finTxt+=sf;intTxt=si;updLive();
   };
-  rec.onerror=e=>{
-    if(e.error==="no-speech"||e.error==="aborted")return;
-    if(isRec)$("resumeBtn").style.display="block";
-  };
-  rec.onend=()=>{
-    if(intTxt){finTxt+=intTxt;intTxt="";updLive();}
-    if(isRec){
-      clearTimeout(reTimer);
-      reTimer=setTimeout(startFreshSR,isIOS?150:50);
-    }
-  };
+  rec.onerror=e=>{if(e.error!=="no-speech"&&e.error!=="aborted"&&isRec)$("resumeBtn").style.display="block";};
+  rec.onend=()=>{if(intTxt){finTxt+=intTxt;intTxt="";updLive();}if(isRec){clearTimeout(reTimer);reTimer=setTimeout(startFreshSR,isIOS?150:50);}};
   try{rec.start();}catch(_){$("resumeBtn").style.display="block";}
 }
 $("resumeBtn").onclick=()=>{$("resumeBtn").style.display="none";lastAct=Date.now();startFreshSR();};
@@ -308,10 +297,7 @@ $("startBtn").onclick=async()=>{
     tInt=setInterval(()=>{const s=(Date.now()-t0)/1000;$("spdSub").innerHTML=`<span class="tag">経過: ${s.toFixed(1)}秒</span>`;if(!gKey)$("filVal").textContent=pauses;},250);
   }else{
     startFreshSR();
-    tInt=setInterval(()=>{
-      updLive();
-      if(isRec&&Date.now()-lastAct>4000)$("resumeBtn").style.display="block";
-    },300);
+    tInt=setInterval(()=>{updLive();if(isRec&&Date.now()-lastAct>4000)$("resumeBtn").style.display="block";},300);
   }
 };
 
@@ -328,7 +314,9 @@ $("stopBtn").onclick=async()=>{
           method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({contents:[{parts:[{text:"この日本語音声を言い淀み（えー、あのー等）も含め聞いた通り正確に文字起こししてください。文字起こしのみ出力。"},{inline_data:{mime_type:cap.mt,data:b64}}]}]})
         });
-        const d=await resp.json();const txt=d?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()||"";
+        const d=await resp.json();
+        if(!resp.ok)throw new Error(d?.error?.message||`HTTP ${resp.status}`);
+        const txt=d?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()||"";
         $("badge").textContent="診断完了";$("badge").className="badge";commitText(txt,sec);
       }catch(e){$("badge").textContent="エラー";$("badge").className="badge";$("errBox").textContent="AI解析エラー: "+e.message;$("errBox").style.display="block";}
     }else{
