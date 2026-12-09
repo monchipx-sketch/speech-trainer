@@ -12,8 +12,7 @@ body{margin:0;padding:12px 12px 32px;font-family:-apple-system,BlinkMacSystemFon
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 h1{font-size:1.1rem;margin:0}
 .badge{font-size:.75rem;padding:4px 10px;border-radius:99px;background:#e2e8f0;font-weight:700}
-.badge.rec{background:#fee2e2;color:var(--red)}
-.badge.ai{background:#f3e8ff;color:var(--acc)}
+.badge.rec{background:#fee2e2;color:var(--red)}.badge.ai{background:#f3e8ff;color:var(--acc)}
 .banner{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:8px 10px;font-size:.78rem;margin-bottom:10px}
 .banner.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
 .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px}
@@ -26,10 +25,8 @@ textarea{min-height:88px;line-height:1.6}
 .focus{font-size:.74rem;color:var(--acc);background:#f3e8ff;padding:2px 8px;border-radius:6px;font-weight:700}
 .ctrls{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:10px}
 .btn{border:none;border-radius:8px;min-height:46px;font-size:.94rem;font-weight:700;cursor:pointer;padding:0 12px}
-#startBtn{background:var(--pri);color:#fff}
-#stopBtn{background:var(--red);color:#fff}
-#stopBtn:disabled,#startBtn:disabled{opacity:.4}
-#resetBtn{background:#e2e8f0;color:#334155}
+#startBtn{background:var(--pri);color:#fff}#stopBtn{background:var(--red);color:#fff}
+#stopBtn:disabled,#startBtn:disabled{opacity:.4}#resetBtn{background:#e2e8f0;color:#334155}
 #resumeBtn{display:none;width:100%;margin-top:8px;background:var(--org);color:#fff;border:none;border-radius:8px;min-height:40px;font-weight:700}
 .meter{margin-top:8px;display:none;align-items:center;gap:8px;font-size:.75rem;color:var(--muted)}
 .meter-bg{flex:1;height:6px;background:#e2e8f0;border-radius:99px;overflow:hidden}
@@ -39,16 +36,13 @@ audio{width:100%;height:36px;margin-top:4px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 @media(max-width:520px){.grid{grid-template-columns:1fr}.mcard{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}}
 .mcard{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px}
-.mtitle{font-size:.76rem;color:var(--muted);font-weight:700}
-.mval{font-size:1.55rem;font-weight:800}
-.munit{font-size:.8rem;color:var(--muted);margin-left:2px}
+.mtitle{font-size:.76rem;color:var(--muted);font-weight:700}.mval{font-size:1.55rem;font-weight:800}.munit{font-size:.8rem;color:var(--muted);margin-left:2px}
 .msub{font-size:.76rem;font-weight:600;margin-top:4px}
 .tag{display:inline-block;padding:2px 6px;border-radius:4px;font-size:.72rem}
 .ok{background:#dcfce7;color:var(--grn)}.wn{background:#fef3c7;color:var(--org)}.bd{background:#fee2e2;color:var(--red)}
 .fb{border-left:4px solid var(--pri)}
 .fb-item{padding:8px 10px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:.82rem}
-.fb-bad{color:var(--red);margin:3px 0}
-.fb-fix{background:#eff6ff;padding:5px 7px;border-radius:5px}
+.fb-bad{color:var(--red);margin:3px 0}.fb-fix{background:#eff6ff;padding:5px 7px;border-radius:5px}
 .chips{display:flex;flex-wrap:wrap;gap:5px}
 .chip{font-size:.76rem;padding:3px 8px;border-radius:99px;background:#fee2e2;color:#991b1b;font-weight:700}
 .chip.none{background:#f1f5f9;color:var(--muted);font-weight:400}
@@ -65,4 +59,287 @@ audio{width:100%;height:36px;margin-top:4px}
   <div class="card">
     <div class="row"><label>練習お題</label><span id="focusBadge" class="focus">重点強化：バランス練習</span></div>
     <select id="preset">
-      <option value="weak">
+      <option value="weak">★ 弱点特化（学習データから自動生成）</option>
+      <option value="0">定型1：ビジネス報告（結論ファースト）</option>
+      <option value="1">定型2：滑舌・破裂音（カ行・パ行）</option>
+      <option value="2">定型3：滑舌・サ行／タ行／ラ行</option>
+      <option value="3">定型4：緊急連絡・アナウンス風</option>
+    </select>
+    <button id="genBtn" class="btn-weak">↻ 苦手克服原稿を生成・更新</button>
+    <textarea id="target">結論から申し上げます。本日の現場確認において、設備の異常は認められませんでした。ただし、一部に経年劣化が見られるため、来月中に予防保全の点検を実施します。</textarea>
+    <div class="ctrls">
+      <button id="startBtn" class="btn">計測開始</button>
+      <button id="stopBtn" class="btn" disabled>停止・診断</button>
+      <button id="resetBtn" class="btn">リセット</button>
+    </div>
+    <button id="resumeBtn">🎙 音声認識が待機中になりました（タップして再開）</button>
+    <div id="meter" class="meter"><span>声量</span><div class="meter-bg"><div id="meterFill"></div></div></div>
+    <div id="playBox"><label style="font-size:.78rem">🎧 録音した自分の声を聴き直す</label><audio id="player" controls playsinline></audio></div>
+    <div id="errBox" class="err"></div>
+  </div>
+
+  <div class="grid">
+    <div class="mcard"><div><div class="mtitle" id="m1T">滑舌・一致率</div><div class="msub" id="accSub">計測開始後に算出</div></div><div><span class="mval" id="accVal">--</span><span class="munit" id="m1U">%</span></div></div>
+    <div class="mcard"><div><div class="mtitle">発話速度(目標300~350)</div><div class="msub" id="spdSub"><span class="tag">経過: 0.0秒</span></div></div><div><span class="mval" id="spdVal">0</span><span class="munit">文字/分</span></div></div>
+    <div class="mcard"><div><div class="mtitle" id="m3T">フィラー(口癖)</div><div class="msub" id="filSub">えー / あのー 等</div></div><div><span class="mval" id="filVal">0</span><span class="munit" id="m3U">回</span></div></div>
+  </div>
+
+  <div class="card fb">
+    <div class="row"><label>診断フィードバック＆改善メソッド</label></div>
+    <div id="fbBox"><div class="fb-item">お題を読み上げて「停止・診断」を押すと、崩れた発音・速度・口癖の原因と直し方を表示します。</div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><label>AI学習済みの苦手発音（累計ミス）</label><button id="clrBtn" style="background:none;border:none;color:var(--muted);font-size:.74rem;text-decoration:underline">初期化</button></div>
+    <div id="weakView" class="chips"></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><label>文字起こし結果（赤＝フィラー）</label><span id="cCount" style="font-size:.78rem;color:var(--muted)">0文字</span></div>
+    <div id="tBox" class="tbox">「計測開始」を押して話してください...</div>
+  </div>
+
+  <div class="card" style="font-size:.8rem">
+    <details>
+      <summary style="font-weight:700;cursor:pointer">⚙ Googleアプリ完全対応オプション（AI文字起こし設定）▾</summary>
+      <p style="color:var(--muted);margin:6px 0">GoogleアプリやiOS版ChromeではAppleの制限で標準音声認識が使えないため、録音再生＆テンポ解析で動作します。無料のGemini APIキーを保存すると、GoogleアプリでもAI文字起こし＆弱点診断が使えます。</p>
+      <div style="display:flex;gap:6px"><input type="password" id="keyIn" placeholder="AIzaSy..."><button id="saveKey" class="btn" style="min-height:40px;background:var(--pri);color:#fff;font-size:.82rem">保存</button></div>
+      <div id="keyMsg" style="color:var(--grn);margin-top:4px;font-size:.75rem"></div>
+    </details>
+  </div>
+</div>
+  <script>
+(()=>{
+const S_KEY="sp_weak_v3",K_KEY="sp_gkey_v3";
+const PRESETS=[
+  "結論から申し上げます。本日の現場確認において、設備の異常は認められませんでした。ただし、一部に経年劣化が見られるため、来月中に予防保全の点検を実施します。",
+  "東京特許許可局局長、今日急遽休暇許可却下。旅客機の旅客が旅客機から降りる。",
+  "新人歌手新春シャンソンショー、新春シャンソンショー新人歌手。隣の客はよく柿食う客だ。",
+  "気象庁の発表によりますと、今夜から明日の明け方にかけて局地的に非常に激しい雨が降る見込みです。最新の情報に十分ご注意ください。"
+];
+const BANK={
+  "ラ行":["連絡ルートの整理とリストの共有を完了しました。","トラブルの原因をリアルタイムで切り分け、論理的に報告します。","隣の客はよく柿食う客だ。らりるれろ、りるれろら、るれろらり。"],
+  "サ行":["詳細な調査結果と最新の数値をシステムへ入力しました。","迅速な初動対応と正確な情報整理を最優先に実施します。","新人歌手新春シャンソンショー。さしすせそ、しすせそさ、すせそさし。"],
+  "タ行":["担当者と日程を調整し、直ちに代替案を提出いたします。","到達時刻と待機場所について、明確な指示を伝達しました。","東京特許許可局局長、今日急遽休暇許可却下。たちつてと、ちつてとた。"],
+  "カ行":["関係各所への確認が完了し、計画通り稼働を開始しました。","危機管理の観点から、過去の記録と改善策を比較検討します。","この釘は引き抜きにくい釘だ。かきくけこ、きくけこか、くけこかき。"],
+  "ナ・マ行":["内容の認識に齟齬がないか、入念に見直しを行いました。","任務の重要性を踏まえ、無駄のない連携で目標を達成します。","生麦生米生卵。なにぬねの、まみむめも、なめらかに発音します。"],
+  "濁音":["業務の進捗状況と課題点について、簡潔にご報告いたします。","現場の安全確保と被害拡大の防止に向け、全力で対応中です。","バスガス爆発、武具馬具武具馬具三武具馬具、合わせて武具馬具六武具馬具。"],
+  "拗音・促音":["出張先の事業所にて、緊急の打ち合わせと実地調査を実施しました。","客観的な事実に基づき、迅速かつ的確な意思決定を行います。","旅客機の旅客が旅客機から降りる。しゃしゅしょ、ちゃちゅちょ、きゃきゅきょ。"]
+};
+const TIPS={
+  "ラ行":"舌先を上の前歯の裏の歯茎に軽く弾くように当て、母音を明確に響かせてください。",
+  "サ行":"上下の歯を軽く近づけ、舌先と歯茎の狭い隙間から息を細く鋭く通してください。",
+  "タ行":"舌先を上の歯茎に密着させて息を止め、一気に弾き出す意識で発音すると輪郭がはっきりします。",
+  "カ行":"舌の奥を上あごの奥にしっかり当ててから離してください。口が半開きだとこもります。",
+  "ナ・マ行":"マ行は上下の唇を一度しっかり閉じてから開き、ナ行は舌先を歯茎に密着させて鼻に響かせます。",
+  "濁音":"声帯を最初からしっかり振動させ、腹圧をかけて発声してください。",
+  "拗音・促音":"「しゃ・きゅ」は1拍で一気に発音し、「っ」は1拍分の無音を溜めてから次の子音へ移ります。"
+};
+const FIL_RE=/(えーと|えっと|えー|あのー|あの|そのー|まあ|まぁ|なんか|うーん|んー)/g;
+const ua=navigator.userAgent;
+const isIOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const canSR=Boolean(SR)&&!(isIOS&&(/GSA\//.test(ua)||/CriOS\//.test(ua)));
+
+const $=id=>document.getElementById(id);
+let rec=null,isRec=false,finTxt="",intTxt="",t0=null,tInt=null,lastAct=0;
+let stream=null,mr=null,chunks=[],actx=null,ana=null,raf=null,vMs=0,lastF=0,pauses=0,wasSp=false,silT=0;
+let stats=JSON.parse(localStorage.getItem(S_KEY)||"{}");
+let gKey=localStorage.getItem(K_KEY)||"";
+if(gKey){$("keyIn").value=gKey;$("keyMsg").textContent="✓ AI文字起こしキー保存済み";}
+
+function updEnv(){
+  if(gKey){$("envBanner").className="banner";$("envBanner").innerHTML="<strong>AI音声解析モード：</strong> Googleアプリ・Safari両方で文字起こし＆弱点学習が動きます。";}
+  else if(canSR){$("envBanner").className="banner";$("envBanner").innerHTML="<strong>リアルタイム認識モード：</strong> 話しながら即座に文字起こし・滑舌採点を行います。";}
+  else{$("envBanner").className="banner warn";$("envBanner").innerHTML="<strong>Googleアプリ検出：</strong> 録音再生＆テンポ解析モードで動作します（AI文字起こしを使う場合は最下部の設定を行ってください）。";$("m1T").textContent="発声安定度";$("m1U").textContent="点";$("m3T").textContent="間(ポーズ)";}
+}
+$("saveKey").onclick=()=>{
+  gKey=$("keyIn").value.trim();
+  gKey?localStorage.setItem(K_KEY,gKey):localStorage.removeItem(K_KEY);
+  $("keyMsg").textContent=gKey?"✓ 保存しました":"削除しました";
+  updEnv();
+};
+const norm=s=>s.replace(/[\s、。！？・「」『』（）\(\)\.,!\?ー〜]/g,"").replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const catOf=c=>"ゃゅょっ".includes(c)?"拗音・促音":"がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ".includes(c)?"濁音":"らりるれろ".includes(c)?"ラ行":"さしすせそ".includes(c)?"サ行":"たちつてと".includes(c)?"タ行":"かきくけこ".includes(c)?"カ行":"なにぬねのまみむめも".includes(c)?"ナ・マ行":null;
+
+function align(tRaw,sRaw){
+  const a=norm(tRaw),b=norm(sRaw);
+  if(!a.length)return{acc:100,miss:[]};if(!b.length)return{acc:0,miss:a.split("")};
+  const dp=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
+  for(let i=0;i<=a.length;i++)dp[i][0]=i;for(let j=0;j<=b.length;j++)dp[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  let i=a.length,j=b.length,miss=[];
+  while(i>0||j>0){
+    if(i>0&&j>0&&a[i-1]===b[j-1]){i--;j--;}
+    else if(i>0&&j>0&&dp[i][j]===dp[i-1][j-1]+1){miss.push(a[i-1]);i--;j--;}
+    else if(i>0&&dp[i][j]===dp[i-1][j]+1){miss.push(a[i-1]);i--;}
+    else j--;
+  }
+  const mx=Math.max(a.length,b.length);
+  return{acc:Math.max(0,Math.min(100,((mx-dp[a.length][b.length])/mx)*100)),miss};
+}
+
+function renderWeak(){
+  const s=Object.entries(stats).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  if(!s.length){$("weakView").innerHTML='<span class="chip none">まだ練習データがありません</span>';$("focusBadge").textContent="重点強化：バランス練習";return;}
+  $("weakView").innerHTML=s.map(([k,v])=>`<span class="chip">${k}(${v}回)</span>`).join("");
+  $("focusBadge").textContent="重点強化："+s.slice(0,2).map(x=>x[0]).join("・");
+}
+function genScript(){
+  const top=Object.entries(stats).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
+  const ks=Object.keys(BANK);
+  const cs=top.length?top:[ks[Math.floor(Math.random()*ks.length)],ks[Math.floor(Math.random()*ks.length)]];
+  const out=[];
+  cs.forEach(c=>{const p=BANK[c];const x=p[Math.floor(Math.random()*p.length)];if(!out.includes(x))out.push(x);});
+  const ex=BANK[cs[0]].filter(x=>!out.includes(x));
+  if(ex.length)out.push(ex[Math.floor(Math.random()*ex.length)]);
+  $("target").value=out.join("");$("preset").value="weak";
+}
+$("genBtn").onclick=genScript;
+$("preset").onchange=e=>{e.target.value==="weak"?genScript():($("target").value=PRESETS[Number(e.target.value)]);};
+$("clrBtn").onclick=()=>{stats={};localStorage.setItem(S_KEY,"{}");renderWeak();};
+
+function showFB(acc,cpm,fils,miss,sec){
+  const sc={};miss.forEach(c=>{const k=catOf(c);if(k)sc[k]=(sc[k]||0)+1;});
+  const w=Object.entries(sc).sort((a,b)=>b[1]-a[1]);
+  const list=[];
+  if(acc>=92&&!w.length)list.push({t:`① 滑舌：良好(${acc.toFixed(1)}%)`,b:"大きな崩れはありません。",f:"現在の口の動きを保ちつつ、少しテンポを上げて練習しましょう。"});
+  else if(w.length){const c=w[0][0];list.push({t:`① 滑舌：「${c}」が崩れています(${acc.toFixed(1)}%)`,b:`「${[...new Set(miss.filter(x=>catOf(x)===c))].slice(0,4).join("・")}」周辺で誤認識・脱落が発生。`,f:"改善策："+TIPS[c]});}
+  else list.push({t:`① 滑舌：語尾が曖昧(${acc.toFixed(1)}%)`,b:"文末や助詞が弱くなっています。",f:"改善策：文の最後の1文字まで息を吐き切ってから次の文へ移ってください。"});
+
+  if(sec>=1.5){
+    if(cpm>380)list.push({t:`② 速度：早口傾向(${cpm}文字/分)`,b:"理想(300~350)より速く子音が潰れやすい状態です。",f:"改善策：句点(。)で0.5秒、読点(、)で0.2秒の「間」を意図的に挟んでください。"});
+    else if(cpm<240)list.push({t:`② 速度：ゆっくり(${cpm}文字/分)`,b:"言葉に詰まる時間が長くなっています。",f:"改善策：文節のまとまりを一息で滑らかにつなげて発音してください。"});
+    else list.push({t:`② 速度：適正テンポ(${cpm}文字/分)`,b:"聞き取りやすい標準ペースです。",f:"改善策：重要語の直前だけ少し落とすと説得力が増します。"});
+  }
+  if(fils.length)list.push({t:`③ 口癖(フィラー)：${fils.length}回`,b:`「${fils[0]}」などが話の歯切れを悪くしています。`,f:`改善策：「${fils[0]}」と言いそうになったら唇を閉じて0.5秒黙る「間」に置き換えてください。`});
+  else list.push({t:"③ 口癖(フィラー)：0回",b:"無駄なつなぎ言葉はありません。",f:"改善策：上の録音再生で声のトーンや語尾の強さも確認しましょう。"});
+
+  $("fbBox").innerHTML=list.map(x=>`<div class="fb-item"><strong>${x.t}</strong><div class="fb-bad">・${x.b}</div><div class="fb-fix">・${x.f}</div></div>`).join("");
+}
+
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(FIL_RE,'<span class="hl">$1</span>');
+
+function commitText(txt,sec){
+  const len=norm(txt).length;$("cCount").textContent=len+"文字";
+  const{acc,miss}=align($("target").value,txt);
+  $("accVal").textContent=len?acc.toFixed(1):"--";
+  $("accSub").innerHTML=len?(acc>=90?'<span class="tag ok">明瞭</span>':acc>=75?'<span class="tag wn">概ね良好</span>':'<span class="tag bd">滑舌注意</span>'):"認識なし";
+  const cpm=(sec>0&&len>0)?Math.round((len/sec)*60):0;$("spdVal").textContent=cpm;
+  if(cpm>0)$("spdSub").innerHTML=(cpm>380?'<span class="tag bd">早口</span>':cpm<240?'<span class="tag wn">ゆっくり</span>':'<span class="tag ok">適正</span>')+` (${sec.toFixed(1)}秒)`;
+  const fils=txt.match(FIL_RE)||[];$("filVal").textContent=fils.length;
+  $("filSub").innerHTML=fils.length?`<span class="tag bd">${fils.length}回検出</span>`:'<span class="tag ok">なし</span>';
+  $("tBox").innerHTML=esc(txt)||"認識されませんでした。マイクに近づいて再試行してください。";
+  if(len>=5){miss.forEach(c=>{const k=catOf(c);if(k)stats[k]=(stats[k]||0)+1;});localStorage.setItem(S_KEY,JSON.stringify(stats));renderWeak();showFB(acc,cpm,fils,miss,sec);}
+}
+
+async function startAudio(){
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];
+  const mt=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"audio/mp4";
+  mr=new MediaRecorder(stream,{mimeType:mt});
+  mr.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};mr.start(250);
+  actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")await actx.resume();
+  const src=actx.createMediaStreamSource(stream);ana=actx.createAnalyser();ana.fftSize=256;src.connect(ana);
+  $("meter").style.display="flex";const arr=new Uint8Array(ana.frequencyBinCount);
+  vMs=0;pauses=0;wasSp=false;silT=0;lastF=performance.now();
+  const tick=now=>{
+    if(!isRec)return;const dt=now-lastF;lastF=now;ana.getByteFrequencyData(arr);
+    const avg=arr.reduce((a,b)=>a+b,0)/arr.length;$("meterFill").style.width=Math.min(100,Math.round(avg/85*100))+"%";
+    if(avg>12){vMs+=dt;if(!wasSp&&silT>0&&now-silT>450)pauses++;wasSp=true;silT=0;}else if(wasSp){wasSp=false;silT=now;}
+    raf=requestAnimationFrame(tick);
+  };raf=requestAnimationFrame(tick);
+}
+function stopAudio(){
+  return new Promise(res=>{
+    if(raf)cancelAnimationFrame(raf);$("meter").style.display="none";$("meterFill").style.width="0%";
+    if(mr&&mr.state!=="inactive"){
+      const mt=mr.mimeType||"audio/mp4";
+      mr.onstop=()=>{const b=new Blob(chunks,{type:mt});$("player").src=URL.createObjectURL(b);$("playBox").style.display="block";if(stream)stream.getTracks().forEach(t=>t.stop());if(actx&&actx.state!=="closed")actx.close();res({b,mt});};
+      mr.stop();
+    }else{if(stream)stream.getTracks().forEach(t=>t.stop());if(actx&&actx.state!=="closed")actx.close();res(null);}
+  });
+}
+
+function setupSR(){
+  if(!rec){
+    rec=new SR();rec.lang="ja-JP";rec.continuous=!isIOS;rec.interimResults=true;
+    rec.onstart=()=>{lastAct=Date.now();$("resumeBtn").style.display="none";};
+    rec.onresult=e=>{
+      lastAct=Date.now();$("resumeBtn").style.display="none";let sf="",si="";
+      for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?sf+=t:si+=t;}
+      if(sf)finTxt+=sf;intTxt=si;updLive();
+    };
+    rec.onerror=e=>{if(e.error!=="no-speech"&&e.error!=="aborted"&&isRec)$("resumeBtn").style.display="block";};
+    rec.onend=()=>{if(intTxt){finTxt+=intTxt;intTxt="";updLive();}if(isRec){try{rec.start();}catch(_){$("resumeBtn").style.display="block";}}};
+  }
+  try{rec.start();}catch(_){}
+}
+$("resumeBtn").onclick=()=>{$("resumeBtn").style.display="none";lastAct=Date.now();try{rec.start();}catch(_){}};
+
+function updLive(){
+  const full=finTxt+intTxt,len=norm(full).length;$("cCount").textContent=len+"文字";
+  if(len){const{acc}=align($("target").value,full);$("accVal").textContent=acc.toFixed(1);}
+  const sec=t0?Math.max((Date.now()-t0)/1000,.5):0;
+  if(len&&sec){$("spdVal").textContent=Math.round(len/sec*60);$("spdSub").innerHTML=`<span class="tag">経過: ${sec.toFixed(1)}秒</span>`;}
+  const fils=full.match(FIL_RE)||[];$("filVal").textContent=fils.length;
+  if(full){$("tBox").innerHTML=esc(finTxt)+`<span style="color:#64748b">${esc(intTxt)}</span>`;$("tBox").scrollTop=$("tBox").scrollHeight;}
+}
+
+const setUI=r=>{$("startBtn").disabled=r;$("stopBtn").disabled=!r;$("badge").textContent=r?"計測中":"待機中";$("badge").className=r?"badge rec":"badge";};
+
+$("startBtn").onclick=async()=>{
+  $("errBox").style.display="none";$("resumeBtn").style.display="none";$("playBox").style.display="none";
+  isRec=true;t0=Date.now();lastAct=Date.now();finTxt="";intTxt="";$("tBox").textContent="聞き取り中...";setUI(true);
+  if(gKey||!canSR){
+    try{await startAudio();}catch(_){isRec=false;setUI(false);$("errBox").textContent="マイク許可が必要です";$("errBox").style.display="block";return;}
+    tInt=setInterval(()=>{const s=(Date.now()-t0)/1000;$("spdSub").innerHTML=`<span class="tag">経過: ${s.toFixed(1)}秒</span>`;if(!gKey)$("filVal").textContent=pauses;},250);
+  }else{
+    setupSR();
+    tInt=setInterval(()=>{updLive();if(isRec&&Date.now()-lastAct>5000)$("resumeBtn").style.display="block";},300);
+  }
+};
+
+$("stopBtn").onclick=async()=>{
+  isRec=false;clearInterval(tInt);$("resumeBtn").style.display="none";
+  const sec=t0?Math.max((Date.now()-t0)/1000,.5):1;
+  if(gKey||!canSR){
+    const cap=await stopAudio();setUI(false);
+    if(gKey&&cap){
+      $("badge").textContent="AI解析中";$("badge").className="badge ai";$("tBox").textContent="AIが音声を解析しています...";
+      try{
+        const b64=await new Promise((r,j)=>{const rd=new FileReader();rd.onloadend=()=>r(rd.result.split(",")[1]);rd.onerror=j;rd.readAsDataURL(cap.b);});
+        const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(gKey)}`,{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({contents:[{parts:[{text:"この日本語音声を言い淀み（えー、あのー等）も含め聞いた通り正確に文字起こししてください。文字起こしのみ出力。"},{inline_data:{mime_type:cap.mt,data:b64}}]}]})
+        });
+        const d=await resp.json();const txt=d?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()||"";
+        $("badge").textContent="診断完了";$("badge").className="badge";commitText(txt,sec);
+      }catch(e){$("badge").textContent="エラー";$("badge").className="badge";$("errBox").textContent="AI解析エラー: "+e.message;$("errBox").style.display="block";}
+    }else{
+      $("badge").textContent="計測完了";const tLen=norm($("target").value).length,cpm=Math.round(tLen/sec*60);
+      const st=Math.min(100,Math.max(45,Math.round(vMs/(sec*1000)*100)+25));
+      $("accVal").textContent=st;$("accSub").innerHTML='<span class="tag ok">発声安定度</span>';
+      $("spdVal").textContent=cpm;$("spdSub").innerHTML=`<span class="tag">総時間: ${sec.toFixed(1)}秒</span>`;
+      $("filVal").textContent=pauses;$("filSub").innerHTML='<span class="tag">間(ポーズ)</span>';
+      $("tBox").textContent="上の再生プレイヤーから自分の声を確認できます。";
+      $("fbBox").innerHTML=`<div class="fb-item"><strong>計測完了（${sec.toFixed(1)}秒 / 約${cpm}文字/分 / 間${pauses}回）</strong><div class="fb-fix">・上の「🎧 録音した自分の声を聴き直す」を再生し、サ行・ラ行や語尾が明瞭か確認してください。自動文字起こし＆弱点学習を使う場合は最下部のAI設定を行ってください。</div></div>`;
+    }
+  }else{
+    if(rec)try{rec.stop();}catch(_){}
+    if(intTxt){finTxt+=intTxt;intTxt="";}
+    setUI(false);$("badge").textContent="診断完了";commitText(finTxt,sec);
+  }
+};
+
+$("resetBtn").onclick=async()=>{
+  isRec=false;clearInterval(tInt);$("resumeBtn").style.display="none";$("playBox").style.display="none";
+  if(rec)try{rec.stop();}catch(_){}
+  await stopAudio();finTxt="";intTxt="";t0=null;setUI(false);$("errBox").style.display="none";
+  $("accVal").textContent="--";$("accSub").textContent="計測開始後に算出";$("spdVal").textContent="0";$("spdSub").innerHTML='<span class="tag">経過: 0.0秒</span>';$("filVal").textContent="0";$("cCount").textContent="0文字";$("tBox").textContent="「計測開始」を押して話してください...";
+};
+
+updEnv();renderWeak();
+})();
+</script>
+</body>
+</html>
