@@ -310,7 +310,7 @@ $("stopBtn").onclick=async()=>{
       $("badge").textContent="AI解析中";$("badge").className="badge ai";$("tBox").textContent="AIが音声を解析しています...";
       try{
         const b64=await new Promise((r,j)=>{const rd=new FileReader();rd.onloadend=()=>r(rd.result.split(",")[1]);rd.onerror=j;rd.readAsDataURL(cap.b);});
-          const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(gKey)}`,{
+          const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(gKey)}`,{
           method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({contents:[{parts:[{text:"この日本語音声を言い淀み（えー、あのー等）も含め聞いた通り正確に文字起こししてください。文字起こしのみ出力。"},{inline_data:{mime_type:cap.mt,data:b64}}]}]})
         });
