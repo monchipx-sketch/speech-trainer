@@ -254,7 +254,6 @@ function stopAudio(){
     if(raf)cancelAnimationFrame(raf);$("meter").style.display="none";$("meterFill").style.width="0%";
     if(mr&&mr.state!=="inactive"){
       const rawMt=mr.mimeType||"audio/mp4";
-      // セミコロン以降のcodecs指定を除去してGemini API互換形式にする
       const cleanMt=rawMt.split(";")[0].trim()||"audio/mp4";
       mr.onstop=()=>{const b=new Blob(chunks,{type:cleanMt});$("player").src=URL.createObjectURL(b);$("playBox").style.display="block";if(stream)stream.getTracks().forEach(t=>t.stop());if(actx&&actx.state!=="closed")actx.close();res({b,mt:cleanMt});};
       mr.stop();
@@ -307,16 +306,25 @@ $("stopBtn").onclick=async()=>{
   if(gKey||!canSR){
     const cap=await stopAudio();setUI(false);
     if(gKey&&cap){
-      $("badge").textContent="AI解析中";$("badge").className="badge ai";$("tBox").textContent="AIが音声を解析しています...";
+      $("badge").textContent="AI解析中";$("badge").className="badge ai";
       try{
         const b64=await new Promise((r,j)=>{const rd=new FileReader();rd.onloadend=()=>r(rd.result.split(",")[1]);rd.onerror=j;rd.readAsDataURL(cap.b);});
-          const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(gKey)}`,{
-          method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({contents:[{parts:[{text:"この日本語音声を言い淀み（えー、あのー等）も含め聞いた通り正確に文字起こししてください。文字起こしのみ出力。"},{inline_data:{mime_type:cap.mt,data:b64}}]}]})
-        });
-        const d=await resp.json();
-        if(!resp.ok)throw new Error(d?.error?.message||`HTTP ${resp.status}`);
-        const txt=d?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()||"";
+        const models=["gemini-3.5-flash-lite","gemini-3.5-flash","gemini-2.0-flash"];
+        let txt="",lastErr="";
+        for(const m of models){
+          $("tBox").textContent=`AIが音声を解析しています... (${m})`;
+          const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(gKey)}`,{
+            method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({contents:[{parts:[{text:"この日本語音声を言い淀み（えー、あのー等）も含め聞いた通り正確に文字起こししてください。文字起こしのみ出力。"},{inline_data:{mime_type:cap.mt,data:b64}}]}]})
+          });
+          const d=await resp.json();
+          if(resp.ok){
+            txt=d?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()||"";
+            lastErr="";break;
+          }
+          lastErr=d?.error?.message||`HTTP ${resp.status}`;
+        }
+        if(lastErr)throw new Error(lastErr);
         $("badge").textContent="診断完了";$("badge").className="badge";commitText(txt,sec);
       }catch(e){$("badge").textContent="エラー";$("badge").className="badge";$("errBox").textContent="AI解析エラー: "+e.message;$("errBox").style.display="block";}
     }else{
